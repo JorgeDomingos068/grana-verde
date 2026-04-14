@@ -1,0 +1,67 @@
+services:
+  app:
+    build:
+      context: .
+      dockerfile: docker/php/Dockerfile
+    container_name: grana-verde-app
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+    ports:
+      - "9011:8000"
+    depends_on:
+      - db
+    command: sh -c "composer install && php artisan serve --host=0.0.0.0 --port=8000"
+    networks:
+      - grana-verde-network
+
+  node:
+    build:
+      context: .
+      dockerfile: docker/node/Dockerfile
+    container_name: grana-verde-node
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+      - /var/www/node_modules
+    ports:
+      - "5173:5173"
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    networks:
+      - grana-verde-network
+
+  db:
+    image: mysql:8.0
+    container_name: grana-verde-db
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: grana_verde_db
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_USER: jorge
+      MYSQL_PASSWORD: 123
+    ports:
+      - "3011:3306"
+    volumes:
+      - grana_verde_db_data:/var/lib/mysql
+    networks:
+      - grana-verde-network
+
+  phpmyadmin:
+    image: phpmyadmin:latest
+    container_name: grana-verde-phpmyadmin
+    restart: unless-stopped
+    depends_on:
+      - db
+    environment:
+      PMA_HOST: db
+      PMA_PORT: 3306
+    ports:
+      - "8011:80"
+    networks:
+      - grana-verde-network
+
+volumes:
+  grana_verde_db_data:
+
+networks:
+  grana-verde-network:
